@@ -1,20 +1,6 @@
 name: Check and render LaTeX doc into pdf
-
-on: 
-  push:
-    branches:
-      - master
-    paths:
-      - doc/**
-      - .github/workflows/update-doc-pdf.yml
-  pull_request:
-    branches:
-      - master
-    paths:
-      - doc/**
-      - .github/workflows/update-doc-pdf.yml
-  workflow_dispatch:
-
+on:
+  push: null
 jobs:
   check-parameters:
     runs-on: ubuntu-latest
@@ -25,28 +11,26 @@ jobs:
     - uses: actions/checkout@v4
     - uses: conda-incubator/setup-miniconda@v3
       with:
-        python-version: "3.11"
+        python-version: '3.11'
         activate-environment: sparc-test
-        conda-build-version: "24.9.0"
-        miniforge-version: latest # Fix according to https://github.com/conda-incubator/setup-miniconda?tab=readme-ov-file#example-10-miniforge
+        conda-build-version: 24.9.0
+        miniforge-version: latest
         channels: conda-forge,defaults
         channel-priority: true
     - name: Install SPARC-X-API stable version for docparser
-      run: |
-        mamba install -c conda-forge pip setuptools
-        pip install git+https://github.com/SPARC-X/SPARC-X-API.git@v1.1.0
+      run: 'mamba install -c conda-forge pip setuptools
+
+        pip install git+https://github.com/SPARC-X/SPARC-X-API.git@v1.0.5
+
+        '
     - name: Convert parameters.json
-      run: |
-        python -m sparc.docparser --include-subdirs doc/.LaTeX
+      run: 'python -m sparc.docparser --include-subdirs doc/.LaTeX
+
+        '
     - name: Check missing parameters in test examples
-      run: |
-        # Usage:
-        # python test-missing-parameters.py <test-dir> <parameters.json>
-        # If test fails, a list of missing / typo params will
-        # be written in output
-        python .github/workflows/test-missing-parameters.py \
-               tests/ ./parameters.json
-      
+      run: "# Usage:\n# python test-missing-parameters.py <test-dir> <parameters.json>\n# If test fails,\
+        \ a list of missing / typo params will\n# be written in output\npython .github/workflows/test-missing-parameters.py\
+        \ \\\n       tests/ ./parameters.json\n"
   render-pdf-linux:
     runs-on: ubuntu-latest
     defaults:
@@ -57,34 +41,24 @@ jobs:
     - uses: actions/checkout@v4
     - uses: conda-incubator/setup-miniconda@v3
       with:
-        python-version: "3.11"
+        python-version: '3.11'
         activate-environment: sparc-test
-        conda-build-version: "24.9.0"
-        miniforge-version: latest # Fix according to https://github.com/conda-incubator/setup-miniconda?tab=readme-ov-file#example-10-miniforge
+        conda-build-version: 24.9.0
+        miniforge-version: latest
         channels: conda-forge,defaults
         channel-priority: true
     - name: Install tectonic as latex rendering engine
-      run: |
-        mamba install -c conda-forge tectonic
+      run: 'mamba install -c conda-forge tectonic
+
+        '
     - name: Make temp build dir
-      run: |
-        mkdir -p doc/_build
+      run: 'mkdir -p doc/_build
+
+        '
     - name: Render main manual
-      run: |
-        tectonic -X compile doc/.LaTeX/Manual.tex \
-                 --outdir doc/_build
-        ls -al doc/_build
+      run: "tectonic -X compile doc/.LaTeX/Manual.tex \\\n         --outdir doc/_build\nls -al doc/_build\n"
     - name: Render subdir manuals
-      run: |
-        for dir in doc/.LaTeX/*; do
-          if [ -d "$dir" ]; then
-            manual=$(find "$dir" -maxdepth 1 -name "*Manual.tex" | head -n 1)
-            if [ -n "$manual" ]; then
-              tectonic -X compile "$manual" \
-                       --outdir doc/_build
-              echo "Rendered: $manual"
-            fi
-          fi
-        done
-        ls -al doc/_build
-        
+      run: "for dir in doc/.LaTeX/*; do\n  if [ -d \"$dir\" ]; then\n    manual=$(find \"$dir\" -maxdepth\
+        \ 1 -name \"*Manual.tex\" | head -n 1)\n    if [ -n \"$manual\" ]; then\n      tectonic -X compile\
+        \ \"$manual\" \\\n               --outdir doc/_build\n      echo \"Rendered: $manual\"\n    fi\n\
+        \  fi\ndone\nls -al doc/_build\n"
